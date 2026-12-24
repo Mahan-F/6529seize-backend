@@ -2451,7 +2451,7 @@ export class WavesApiDb extends LazyDbAccessCompatibleService {
         order by sc.subscribers_count desc, sc.wave_id desc
         limit :limit offset :offset
       ), wids as (
-      select w.id
+      select w.id, s.subscribers_count
       from sorted s
         join ${legacyGetView(WAVES_TABLE)} w on w.id = s.wave_id
         ${
@@ -2481,9 +2481,8 @@ export class WavesApiDb extends LazyDbAccessCompatibleService {
         eligibleGroups.length
           ? `or w.visibility_group_id in (:eligibleGroups)`
           : ``
-      })
-      order by s.subscribers_count desc, s.wave_id desc
-      limit :limit offset :offset) select w.* from wids join ${legacyGetView(WAVES_TABLE)} w on w.id = wids.id
+      })) select w.* from wids join ${legacyGetView(WAVES_TABLE)} w on w.id = wids.id
+      order by wids.subscribers_count desc, wids.id desc
         `,
         {
           limit,
