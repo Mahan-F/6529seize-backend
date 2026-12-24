@@ -58,6 +58,7 @@ import {
 import { ApiLightDrop } from '../generated/models/ApiLightDrop';
 import { ApiDropMedia } from '../generated/models/ApiDropMedia';
 import { apiDropMediaStatusAndError } from '@/api/drops/drop-media.mapper';
+import { findCommittedDropOnWriter } from '@/api/drops/drop-writer-read';
 import { enums } from '@/enums';
 import { ApiCurationDrop } from '@/api/generated/models/ApiCurationDrop';
 import { ApiCurationDropsPage } from '@/api/generated/models/ApiCurationDropsPage';
@@ -1491,7 +1492,7 @@ export class DropsApiService {
         boosterId,
         ctx
       });
-      const updatedDrop = await this.dropsDb.executeNativeQueriesInTransaction(
+      await this.dropsDb.executeNativeQueriesInTransaction(
         async (connection) => {
           await this.dropsDb.boostDrop(
             {
@@ -1515,15 +1516,9 @@ export class DropsApiService {
             { identityId: boosterId },
             { ...ctx, connection }
           );
-          return await this.findDropByIdOrThrow(
-            { dropId, skipEligibilityCheck: true },
-            ctx
-          );
         }
       );
-      await giveReadReplicaTimeToCatchUp();
-
-      await this.wsListenersNotifier.notifyAboutDropUpdate(updatedDrop, ctx);
+      await this.broadcastBoostChange(dropId, ctx);
     } finally {
       ctx.timer?.stop(`${this.constructor.name}->boostDrop`);
     }
@@ -1574,7 +1569,7 @@ export class DropsApiService {
         );
       }
       await this.findDropByIdOrThrow({ dropId }, ctx);
-      const updatedDrop = await this.dropsDb.executeNativeQueriesInTransaction(
+      await this.dropsDb.executeNativeQueriesInTransaction(
         async (connection) => {
           await this.dropsDb.deleteDropBoost(
             { drop_id: dropId, booster_id: boosterId },
@@ -1584,16 +1579,33 @@ export class DropsApiService {
             { identityId: boosterId },
             { ...ctx, connection }
           );
-          return await this.findDropByIdOrThrow(
-            { dropId, skipEligibilityCheck: true },
-            ctx
-          );
         }
       );
-      await giveReadReplicaTimeToCatchUp();
-      await this.wsListenersNotifier.notifyAboutDropUpdate(updatedDrop, ctx);
+      await this.broadcastBoostChange(dropId, ctx);
     } finally {
       ctx.timer?.stop(`${this.constructor.name}->deleteDropBoost`);
+    }
+  }
+
+  private async broadcastBoostChange(
+    dropId: string,
+    ctx: RequestContext
+  ): Promise<void> {
+    await giveReadReplicaTimeToCatchUp();
+    try {
+      // Read only after the commit: until then, other connections still see
+      // the old count.
+      const drop = await findCommittedDropOnWriter(
+        { dropId, db: this.dropsDb, dropsService: this },
+        ctx
+      );
+      await this.wsListenersNotifier.notifyAboutDropUpdate(drop, ctx);
+    } catch (error) {
+      // The boost has committed; a failed broadcast must not fail the request.
+      this.logger.error(
+        `Boost broadcast failed after commit for drop ${dropId}`,
+        error
+      );
     }
   }
 }

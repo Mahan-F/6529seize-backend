@@ -646,6 +646,19 @@ describe('DropsApiService', () => {
     expect(dropsDb.boostDrop).toHaveBeenCalledTimes(1);
   });
 
+  it('does not fail a committed boost when the broadcast fails', async () => {
+    const { service, dropsDb, ctx, wsListenersNotifier } = createService();
+    jest
+      .spyOn(service, 'findDropByIdOrThrow')
+      .mockResolvedValueOnce(makeApiDrop({ authorId: 'author-1' }))
+      .mockRejectedValueOnce(new Error('writer unavailable'));
+
+    await expect(service.boostDrop('drop-1', ctx)).resolves.toBeUndefined();
+
+    expect(dropsDb.boostDrop).toHaveBeenCalledTimes(1);
+    expect(wsListenersNotifier.notifyAboutDropUpdate).not.toHaveBeenCalled();
+  });
+
   it.each([true, false, undefined])(
     'keeps viewer context while forwarding public_only=%s',
     async (public_only) => {
