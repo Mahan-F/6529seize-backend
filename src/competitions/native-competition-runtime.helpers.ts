@@ -214,7 +214,7 @@ export function nativeAwardsForRank(
       rep_category: outcome.rep_category ?? null,
       amount: part
         ? outcome.amount
-          ? Math.floor(outcome.amount * ((part.amount ?? 0) / 100))
+          ? (part.amount ?? 0)
           : null
         : (outcome.amount ?? null)
     });

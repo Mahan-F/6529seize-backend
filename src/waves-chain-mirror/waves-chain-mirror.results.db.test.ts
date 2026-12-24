@@ -143,7 +143,7 @@ describe('WavesChainMirror: results in the database', () => {
             description: 'NIC',
             credit: 'NIC',
             amount: 1000,
-            distribution: [{ amount: 60 }, { amount: 40 }]
+            distribution: [{ amount: 600 }, { amount: 400 }]
           }
         ])
       }

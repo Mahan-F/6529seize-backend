@@ -148,7 +148,7 @@ describe('native runtime numerical rules', () => {
     ).toThrow('schedule');
   });
 
-  it('preserves singleton and percentage prize descriptors without inventing credit grants', () => {
+  it('preserves singleton and split prize descriptors without inventing credit grants', () => {
     const outcomes = [
       { type: 'MANUAL', description: 'Top prize', amount: 100 },
       {
@@ -157,22 +157,59 @@ describe('native runtime numerical rules', () => {
         credit: 'REP',
         rep_category: 'Art',
         description: 'Split',
-        amount: 101,
-        distribution: [{ amount: 60 }, { amount: 40, description: 'Second' }]
+        amount: 1000,
+        distribution: [{ amount: 600 }, { amount: 400, description: 'Second' }]
       }
     ];
     expect(
       nativeAwardsForRank(outcomes, 1).map((award) => award.amount)
-    ).toEqual([100, 60]);
+    ).toEqual([100, 600]);
     expect(nativeAwardsForRank(outcomes, 2)).toEqual([
       expect.objectContaining({
         outcome_position: 1,
-        amount: 40,
+        amount: 400,
         description: 'Split / Second',
         credit: 'REP'
       })
     ]);
     expect(nativeAwardsForRank(outcomes, 3)).toEqual([]);
+  });
+
+  it.each([
+    { total: 1000, parts: [500, 300, 200] },
+    { total: 100, parts: [29, 71] },
+    { total: 50, parts: [30, 20] }
+  ])(
+    'awards each rank its configured part of a total of $total',
+    ({ total, parts }) => {
+      const outcomes = [
+        {
+          type: 'AUTOMATIC',
+          subtype: 'CREDIT_DISTRIBUTION',
+          credit: 'REP',
+          rep_category: 'Art',
+          description: 'Rep distribution',
+          amount: total,
+          distribution: parts.map((amount) => ({ amount }))
+        }
+      ];
+      expect(
+        parts.map(
+          (_, index) => nativeAwardsForRank(outcomes, index + 1)[0].amount
+        )
+      ).toEqual(parts);
+    }
+  );
+
+  it('awards no amount for a manual prize whose parts carry one', () => {
+    const outcomes = [
+      {
+        type: 'MANUAL',
+        description: 'Print',
+        distribution: [{ amount: 1, description: 'First' }]
+      }
+    ];
+    expect(nativeAwardsForRank(outcomes, 1)[0].amount).toBeNull();
   });
 
   it('reconciles independent per-entry budgets and never overspends signed shared budgets', () => {

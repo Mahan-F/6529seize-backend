@@ -44,7 +44,7 @@ const outcomes = [
     description: 'NIC',
     credit: 'NIC',
     amount: 1000,
-    distribution: [{ amount: 60, description: 'first' }, { amount: 40 }]
+    distribution: [{ amount: 600, description: 'first' }, { amount: 400 }]
   },
   { type: 'MANUAL', description: 'A prize' }
 ];
