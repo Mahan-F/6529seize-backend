@@ -12,6 +12,15 @@ import {
   ActivityEventEntity
 } from '../../../entities/IActivityEvent';
 
+// Each new drop writes two events. The page that ended at the cursor already
+// shows its drop, so the drop's other event must not open the next page.
+const NOT_FROM_DROP_AT_CURSOR_SQL = `NOT EXISTS (
+          SELECT 1
+          FROM ${ACTIVITY_EVENTS_TABLE} cursor_event
+          WHERE cursor_event.id = :serial_no_less_than
+            AND cursor_event.drop_id = ae.drop_id
+        )`;
+
 export class FeedDb extends LazyDbAccessCompatibleService {
   async getNextActivityEvents(
     params: {
@@ -33,6 +42,7 @@ export class FeedDb extends LazyDbAccessCompatibleService {
                FORCE INDEX (PRIMARY)
       WHERE
          (:serial_no_less_than is null or ae.id < :serial_no_less_than)
+        AND ${NOT_FROM_DROP_AT_CURSOR_SQL}
       
         AND (
           ae.visibility_group_id IS NULL
@@ -94,6 +104,7 @@ export class FeedDb extends LazyDbAccessCompatibleService {
     FROM ${ACTIVITY_EVENTS_TABLE} ae
     WHERE
        (:serial_no_less_than is null or ae.id < :serial_no_less_than)
+      AND ${NOT_FROM_DROP_AT_CURSOR_SQL}
     
       AND ae.visibility_group_id IS NULL
     
