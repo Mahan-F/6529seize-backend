@@ -187,6 +187,31 @@ describe('updateOwnerBalances (incremental)', () => {
     ]);
   });
 
+  it.each([
+    { copies: [0, 0, 3, 3, 3], sets: 0, minus1: 0, minus2: 3 },
+    { copies: [1, 1, 4, 4, 4], sets: 1, minus1: 0, minus2: 3 },
+    { copies: [1, 2, 3, 3, 3], sets: 1, minus1: 1, minus2: 1 }
+  ])(
+    'counts partial sets after the full sets for copies $copies',
+    async ({ copies, sets, minus1, minus2 }) => {
+      mockedFetchAllSeasons.mockResolvedValue([season(1, 1, copies.length)]);
+      mockedFetchAllNftOwners.mockResolvedValue(
+        copies
+          .map((balance, index) => owner('0xaliceaa', index + 1, balance))
+          .filter((o) => o.balance > 0)
+      );
+
+      await updateOwnerBalances(false);
+
+      const [ownersBalances] = mockedPersistOwnerBalances.mock.calls[0];
+      expect(ownersBalances[0]).toMatchObject({
+        memes_cards_sets: sets,
+        memes_cards_sets_minus1: minus1,
+        memes_cards_sets_minus2: minus2
+      });
+    }
+  );
+
   it('resolves consolidation keys through one batched view query with identical fallback semantics', async () => {
     await updateOwnerBalances(false);
 

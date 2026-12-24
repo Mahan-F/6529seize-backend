@@ -252,7 +252,7 @@ function buildOwnerBalance(
     memesCardSetsMinus1 =
       Math.min(...[...walletMemesSet1].map((o) => o.balance)) - memesCardSets;
     walletMemesSet2 = [...walletMemesSet1].filter(
-      (n) => n.balance > memesCardSetsMinus1
+      (n) => n.balance > memesCardSets + memesCardSetsMinus1
     );
   } else {
     walletMemesSet2 = [...walletMemesSet1];
@@ -260,6 +260,7 @@ function buildOwnerBalance(
   if (walletMemesSet2.length == maxSeasonIndex - 2) {
     memesCardSetsMinus2 =
       Math.min(...[...walletMemesSet2].map((o) => o.balance)) -
+      memesCardSets -
       memesCardSetsMinus1;
   }
 
