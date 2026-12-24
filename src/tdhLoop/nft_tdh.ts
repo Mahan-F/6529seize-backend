@@ -11,6 +11,7 @@ import { Logger } from '../logging';
 import { NextGenToken, NextGenTokenTDH } from '../entities/INextGen';
 import { fetchNextgenTokens } from '../nextgen/nextgen.db';
 import { equalIgnoreCase } from '../strings';
+import { compareTokenTdh } from './tdh-ranking';
 
 const logger = Logger.get('NFT_TDH');
 
@@ -104,8 +105,12 @@ export const findNftTDH = async () => {
     });
   });
 
-  nftTDH.sort((a, b) => b.tdh - a.tdh || a.tdh);
-  nftTDH.forEach((n, index) => (n.tdh_rank = index + 1));
+  for (const contract of [MEMES_CONTRACT, GRADIENT_CONTRACT]) {
+    nftTDH
+      .filter((n) => equalIgnoreCase(n.contract, contract))
+      .sort(compareTokenTdh)
+      .forEach((n, index) => (n.tdh_rank = index + 1));
+  }
 
   await persistNFTs(nftTDH);
   await persistNextGenTokenTDH(nextgenTdh);
