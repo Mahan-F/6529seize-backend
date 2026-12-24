@@ -404,24 +404,10 @@ export class ProfileActivityLogsDb extends LazyDbAccessCompatibleService {
     const orderDir = params.order?.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
 
     // We’ll fetch IDs+created_at in each branch, then join once at the end.
-    // Size each branch limit only as large as needed for the page we’ll return.
-    // A small cushion (~1.5× spread over branches) handles interleaving across branches.
-    const numBranches = params.profile_id
-      ? params.includeProfileIdToIncoming
-        ? 3
-        : 2
-      : 1;
-
-    // The merged page can draw all its site rows from one branch.
-    const branchCushion = params.ratingActivity ? numBranches : 1.5;
+    // Every row up to the end of the page can come from one branch, so each
+    // branch has to be able to fill the page alone.
     const perBranchLimit = Math.min(
-      Math.max(
-        // at least a few rows per branch
-        16,
-        Math.ceil(
-          ((limitVal + offsetVal) * branchCushion) / Math.max(1, numBranches)
-        )
-      ),
+      limitVal + offsetVal,
       ACTIVITY_BRANCH_LIMIT
     );
 
